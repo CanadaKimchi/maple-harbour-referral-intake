@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ referral.reference }}{% endblock %}
+{% block main %}
+<a class="back" href="{{ url_for('queue') }}">← Referral queue</a>
+<header class="page-head">
+  <div><p class="eyebrow">Referral {{ referral.reference }}</p><h1>{{ referral.patient_name }}</h1><p class="muted">Demo chart {{ referral.chart_id }} · Received {{ referral.created_at|datetime }}</p></div>
+  <span class="pill {{ referral.status }}">{{ statuses[referral.status] }}</span>
+</header>
+<div class="detail-grid">
+  <div class="stack">
+    <section class="card" aria-labelledby="checklist-title">
+      <div class="section-head"><h2 id="checklist-title">Documentation checklist</h2></div>
+      <p class="hint">Local demo extraction. Verify source evidence before recording an action.</p>
+      <ul class="checklist plain">
+        {% for item in checklist %}
+        <li>
+          <div class="section-head item-head"><h3>{{ item.label }}</h3><span class="pill {{ item.state }}">{{ {'present':'Present','missing':'Missing','review':'Needs review'}[item.state] }}</span></div>
+          <p class="muted">{{ item.detail }}</p>
+          {% if item.key == 'ecg' and item.state == 'missing' %}
+          <p class="context-note">{% if referral.status == 'waiting' %}The request is recorded. Attach the report when it arrives.{% else %}Check the packet for the actual ECG report before requesting it.{% endif %}</p>
+          {% endif %}
+          {% if item.evidence %}
+          <ul class="evidence plain">
+            {% for evidence in item.evidence %}
+            <li><a href="{{ url_for('document', reference=referral.reference, document_id=evidence.document_id) }}">Download source PDF · see page {{ evidence.page }}</a><q>{{ evidence.quote }}</q></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="source-title">
+      <div class="section-head"><h2 id="source-title">Source documents</h2><span class="count">{{ documents|length }}</span></div>
+      <ul class="documents plain">
+        {% for pdf in documents %}
+        <li><div><strong>{{ pdf.name }}</strong><small>{{ pdf.page_count }} {{ 'page' if pdf.page_count == 1 else 'pages' }} · {{ pdf.created_at|datetime }}</small></div><a href="{{ url_for('document', reference=referral.reference, document_id=pdf.id) }}">Download PDF</a></li>
+        {% endfor %}
+      </ul>
+      {% if referral.status != 'ready' %}
+      <details class="attach">
+        <summary id="follow-up">Attach follow-up PDF</summary>
+        <form class="stack" action="{{ url_for('attach', reference=referral.reference) }}" method="post" enctype="multipart/form-data" data-upload>
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ referral.version }}">
+          {% for fixture in fixtures if fixture.key == 'followup' %}
+          <label>Sample attachment<select name="fixture"><option value="">Choose a sample</option><option value="{{ fixture.key }}">{{ fixture.label }}</option></select></label>
+          {% endfor %}
+          <label>Or upload a synthetic PDF<input type="file" name="pdf" accept="application/pdf,.pdf"></label>
+          <button class="button secondary" type="submit">Attach PDF</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+  </div>
+  <aside class="stack" aria-label="Referral actions and activity">
+    <section class="card">
+      <p class="eyebrow">Next step</p><h2>Intake actions</h2>
+      {% if draft and referral.status != 'ready' %}
+      <form class="stack" method="post" action="{{ url_for('record_request', reference=referral.reference) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ referral.version }}">
+        <label>Missing information request<textarea name="message" rows="6" maxlength="4000" required>{{ draft }}</textarea></label>
+        <p class="hint">Record it here after contacting the referring clinic.</p>
+        <button class="button primary" type="submit">Record request sent</button>
+      </form>
+      {% elif can_ready and referral.status != 'ready' %}
+      <p class="muted">Confirm the packet is complete to mark it ready for specialist review.</p>
+      <form method="post" action="{{ url_for('mark_ready', reference=referral.reference) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ referral.version }}">
+        <button class="button primary" type="submit">Confirm packet complete</button>
+      </form>
+      {% elif referral.status == 'ready' %}
+      <p class="muted">The packet is ready for specialist review.</p>
+      {% elif referral.status == 'waiting' %}
+      <p class="muted">Waiting for the referring clinic. Attach the follow-up PDF when it arrives, then review the updated checklist.</p>
+      <a class="button secondary" href="#follow-up">Go to follow-up upload</a>
+      {% else %}
+      <p class="muted">Review the source documents to resolve unclear checklist items.</p>
+      {% endif %}
+    </section>
+    <section class="card" aria-labelledby="activity-title">
+      <div class="section-head"><h2 id="activity-title">Status history</h2><span class="hint">Newest first</span></div>
+      <ol class="timeline plain">
+      {% for event in events %}
+        <li><strong>{{ event.title }}</strong><time datetime="{{ event.created_at }}">{{ event.created_at|datetime }}</time>{% if event.note %}<p>{{ event.note }}</p>{% endif %}</li>
+      {% endfor %}
+      </ol>
+    </section>
+  </aside>
+</div>
+{% endblock %}

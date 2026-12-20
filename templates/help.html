@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}How to use{% endblock %}
+{% block main %}
+<div class="guide stack">
+  <header class="page-head"><div><h1>How to use Maple Harbour</h1><p class="muted">Follow a referral from intake to specialist review.</p></div></header>
+  {% if not account or account.role == 'staff' %}
+  <section class="card" aria-labelledby="staff-guide">
+    <h2 id="staff-guide">Hospital intake</h2>
+    <ol class="guide-steps">
+      <li><strong>Open the referral.</strong> In the queue, open Avery Example or create a new referral with the <strong>Missing ECG · Avery</strong> sample to start over.</li>
+      <li><strong>Check the documentation.</strong> Review the source PDF and its cited pages. The cover sheet lists the ECG. The report itself is missing from the packet.</li>
+      <li><strong>Record the request.</strong> Review or edit the draft and choose <strong>Record request sent</strong>. The demo simulates this step and updates the patient to <strong>Waiting for information</strong>.</li>
+      <li><strong>Attach and confirm.</strong> Add the <strong>Follow-up ECG · Avery</strong> sample to the same referral. Review the checklist again and choose <strong>Confirm packet complete</strong>.</li>
+    </ol>
+    {% if account %}<a class="button primary" href="{{ url_for('queue') }}">Open referral queue</a>{% endif %}
+  </section>
+  {% endif %}
+  <section class="card" aria-labelledby="patient-guide">
+    <h2 id="patient-guide">Patient status</h2>
+    <p>Sign in as a patient and choose a referral from <strong>My referrals</strong>, or enter its reference ID. For the demo, open Avery’s account in a separate browser session from hospital intake.</p>
+    <dl class="guide-statuses">
+      <div><dt><span class="pill received">Received</span></dt><dd>The specialist clinic has the referral and will check the packet.</dd></div>
+      <div><dt><span class="pill waiting">Waiting for information</span></dt><dd>The specialist clinic has asked the referring clinic for something it needs.</dd></div>
+      <div><dt><span class="pill ready">Ready for specialist review</span></dt><dd>The paperwork is complete. The specialist team will review the referral next.</dd></div>
+    </dl>
+    <p class="muted">The page shows the latest status, next step, and last update time for your referral. It checks for changes automatically.</p>
+    {% if account and account.role == 'patient' %}<a class="button primary" href="{{ url_for('patient_home') }}">Open my referrals</a>{% endif %}
+  </section>
+  {% if not account %}<p><a href="{{ url_for('login') }}">Sign in to the demo</a></p>{% endif %}
+</div>
+{% endblock %}

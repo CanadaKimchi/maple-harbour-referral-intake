@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Referral intake{% endblock %} · Maple Harbour</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='help.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="{{ 'staff' if account and account.role == 'staff' else 'public' }}">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="shell-header">
+    <a class="brand" href="{{ url_for('queue') if account and account.role == 'staff' else url_for('patient_home') if account else url_for('login') }}">
+      <span class="brand-mark" aria-hidden="true">+</span>
+      <span><strong>Maple Harbour</strong><small>{{ 'Hospital intake' if account and account.role == 'staff' else 'Referral access' }}</small></span>
+    </a>
+    {% if account %}
+    <nav aria-label="Main navigation">
+      {% if account.role == 'staff' %}
+        <a class="nav-link" href="{{ url_for('queue') }}" {% if request.endpoint in ('queue','detail') %}aria-current="location"{% endif %}>Referrals</a>
+      {% else %}
+        <a class="nav-link" href="{{ url_for('patient_home') }}" {% if request.endpoint in ('patient_home','patient_detail') %}aria-current="location"{% endif %}>My referrals</a>
+      {% endif %}
+      <a class="nav-link" href="{{ url_for('help_page') }}" {% if request.endpoint == 'help_page' %}aria-current="page"{% endif %}>How to use</a>
+    </nav>
+    <div class="account">
+      <strong>{{ account.name }}</strong>
+      <form action="{{ url_for('logout') }}" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="link-button" type="submit">Sign out</button>
+      </form>
+    </div>
+    {% else %}
+      <nav aria-label="Main navigation"><a class="nav-link" href="{{ url_for('help_page') }}">How to use</a></nav>
+    {% endif %}
+  </header>
+  <main id="main" tabindex="-1">
+    {% for category, message in get_flashed_messages(with_categories=True) %}
+    <div class="notice {% if category in ('error','danger') %}notice-error{% endif %}" role="{{ 'alert' if category in ('error','danger') else 'status' }}">{{ message }}</div>
+    {% endfor %}
+    {% if request.endpoint in ('queue', 'detail', 'patient_home', 'patient_detail') %}
+    <details class="context-help">
+      <summary>Quick tip</summary>
+      <p>{% if request.endpoint == 'queue' %}Open Avery’s referral and review the ECG item to start the demo.{% elif request.endpoint == 'detail' %}Use the source PDF to verify a checklist item. Recording a request updates the patient’s status.{% else %}Open a referral from your list or enter its ID. The status page checks for updates while it’s open.{% endif %}</p>
+      <a href="{{ url_for('help_page') }}">Read the full guide</a>
+    </details>
+    {% endif %}
+    {% block main %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Referral queue{% endblock %}
+{% block main %}
+<header class="page-head">
+  <div><p class="eyebrow">Heart Function Clinic</p><h1>Referral queue</h1><p class="muted">Review incoming packets and track requests for missing information.</p></div>
+  <button class="button primary" type="button" data-open-dialog="new-referral">+ New referral</button>
+</header>
+<dialog id="new-referral" aria-labelledby="new-title">
+  <div class="section-head"><h2 id="new-title">New referral</h2><button class="icon-button" type="button" data-close-dialog aria-label="Close new referral">×</button></div>
+  <form class="stack" method="post" enctype="multipart/form-data" action="{{ url_for('new_referral') }}" data-upload>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Assign to demo patient<select name="patient" required><option value="">Choose a patient</option>{% for patient in patients %}<option value="{{ patient.username }}">{{ patient.name }}</option>{% endfor %}</select></label>
+    <label>Choose a sample packet<select name="fixture"><option value="">Select a PDF</option>{% for fixture in fixtures if fixture.key != 'followup' %}<option value="{{ fixture.key }}">{{ fixture.label }}</option>{% endfor %}</select></label>
+    <label>Or upload a synthetic PDF<input type="file" name="pdf" accept="application/pdf,.pdf"></label>
+    <p class="hint">Use fictional referral records only.</p>
+    <button class="button primary" type="submit">Create referral</button>
+  </form>
+</dialog>
+<section class="stats" aria-label="Referral counts">
+  {% for key, label in [('total','All referrals'),('received','Received'),('waiting','Waiting for information'),('ready','Ready for review')] %}
+  <a class="stat{% if (status == key) or (key == 'total' and status not in statuses) %} active{% endif %}" href="{{ url_for('queue', status=key if key != 'total' else '', q=query) }}">
+    <span>{{ label }}</span><strong>{{ counts[key] }}</strong>
+  </a>
+  {% endfor %}
+</section>
+<section class="card queue-card" aria-labelledby="queue-title">
+  <div class="section-head queue-toolbar">
+    <h2 id="queue-title">Referrals</h2>
+    <form class="search" role="search" method="get" action="{{ url_for('queue') }}">
+      {% if status in statuses %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <label class="sr-only" for="q">Search by patient or referral ID</label>
+      <input id="q" type="search" name="q" value="{{ query or '' }}" placeholder="Patient or referral ID">
+      <button class="button secondary" type="submit">Search</button>
+    </form>
+  </div>
+  {% if referrals %}
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">Patient / Referral ID</th><th scope="col">Status</th><th scope="col">Documents</th><th scope="col">Last updated</th><th scope="col">Next step</th></tr></thead>
+    <tbody>
+      {% for referral in referrals %}
+      <tr>
+        <th scope="row"><a class="name-link" href="{{ url_for('detail', reference=referral.reference) }}">{{ referral.patient_name }}</a><small class="reference">{{ referral.reference }}</small></th>
+        <td><span class="pill {{ referral.status }}">{{ statuses[referral.status] }}</span></td>
+        <td>{{ referral.document_count }}</td>
+        <td><time datetime="{{ referral.updated_at }}">{{ referral.updated_at|datetime }}</time></td>
+        <td><a class="queue-action" href="{{ url_for('detail', reference=referral.reference) }}" aria-label="Open referral {{ referral.reference }}">{% if referral.status == 'waiting' %}Check follow-up{% elif referral.status == 'ready' %}Review packet{% else %}Review intake{% endif %} <span aria-hidden="true">→</span></a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="empty"><h3>No referrals found</h3><p class="muted">{% if query or status in statuses %}Clear your filters to see the full queue.{% else %}Create a referral to add a packet to the queue.{% endif %}</p>{% if query or status in statuses %}<a href="{{ url_for('queue') }}">Clear filters</a>{% endif %}</div>
+  {% endif %}
+</section>
+<p class="hint workspace-note">Synthetic records only · Local demo</p>
+{% endblock %}

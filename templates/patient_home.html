@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My referrals{% endblock %}
+{% block main %}
+<header class="page-head"><div><p class="eyebrow">Patient access</p><h1>My referrals</h1><p class="muted">Check the latest update from the specialist clinic.</p></div></header>
+<section class="card">
+  <p class="eyebrow">Start here</p><h2>Look up a referral</h2><p class="muted">Enter the referral ID provided by your clinic to see its status.</p>
+  <form class="stack lookup" method="get" action="{{ url_for('patient_home') }}">
+    <label>Referral ID<input name="reference" required placeholder="Enter your referral ID" autocomplete="off"></label>
+    <button class="button primary" type="submit">Check status</button>
+  </form>
+</section>
+{% if referrals %}
+<section class="card patient-list">
+  <h2>Your referrals</h2>
+  <ul class="plain documents">
+    {% for referral in referrals %}
+    <li><div><a class="name-link" href="{{ url_for('patient_detail', reference=referral.reference) }}">{{ referral.reference }}</a><small>Updated {{ referral.updated_at|datetime }}</small></div><span class="pill {{ referral.status }}">{{ referral.status_label }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

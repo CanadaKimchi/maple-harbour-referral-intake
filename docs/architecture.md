@@ -1,0 +1,18 @@
+# Current stack and production roadmap
+
+## What the prototype uses
+
+| Layer | Current implementation |
+| --- | --- |
+| Web | Python, Flask, and Jinja for the hospital dashboard and patient portal. CSS handles responsive layouts. Vanilla JavaScript fetches the patient’s status about every five seconds. |
+| Storage | One local SQLite database at `instance/referrals.sqlite3` by default. `referrals` holds ownership and current status. `events` stores staff activity. `documents.content` stores the bytes of each original or follow-up PDF as a BLOB alongside its name, page count, parsed page text, and timestamp. |
+| PDF checks | `pypdf` extracts per-page text. Local rules provide a deterministic stand-in for AI extraction and separate source evidence, a missing item, and an unreadable attachment. Test fixtures are included in `fixtures/`. |
+| Access | Flask sessions distinguish staff and patient accounts. Every patient lookup checks ownership on the server. Staff-only document downloads serve authorized files from the same database. Staff confirmation controls public status changes. |
+
+## A production path on Azure
+
+1. **Split files from application records.** Put versioned PDFs in private Azure Blob Storage and keep referrals, ownership, document metadata, checklist results, and append-only status history in Azure Database for PostgreSQL. Serve documents through an authorized download path. [Blob access controls](https://learn.microsoft.com/en-us/azure/storage/blobs/anonymous-read-access-prevent) · [Azure PostgreSQL](https://learn.microsoft.com/en-us/azure/postgresql/overview)
+2. **Move processing to a background queue.** Run the web API and document workers in Azure Container Apps. Use Service Bus with bounded retries, deduplication, and a dead-letter queue for incoming packets. Use Azure AI Document Intelligence Read or Layout for OCR and page evidence. Keep the versioned clinic rules and staff review step. [Container Apps](https://learn.microsoft.com/azure/container-apps/overview) · [Service Bus](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview) · [Document Intelligence REST and SDKs](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/quickstarts/get-started-sdks-rest-api?view=doc-intel-4.0.0)
+3. **Integrate through hospital-approved APIs.** Use the health system’s identity provider through OpenID Connect and verify access to each referral in the app. Ingest from an approved fax provider’s inbound webhook or the hospital’s eReferral interface. Where the hospital supports the relevant FHIR profiles, use `ServiceRequest` for the referral, `Task` for workflow updates, and `DocumentReference` for document metadata. Confirm read and write support with the partner before planning a rollout. [OpenID Connect](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc) · [FHIR ServiceRequest](https://hl7.org/fhir/R4/servicerequest.html) · [FHIR Task](https://hl7.org/fhir/R4/task.html) · [FHIR DocumentReference](https://hl7.org/fhir/R4/documentreference.html)
+
+Canada Central is a candidate region. Confirm the locations of each selected service, OCR processing, copies, backups, and logs, along with retention and access controls. Review the complete data flow and vendor contracts with the health information custodian before any live pilot. [Azure regions](https://learn.microsoft.com/en-us/azure/reliability/regions-list) · [Document Intelligence data handling](https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security) · [Ontario IPC guidance](https://www.ipc.on.ca/en/media/6114/download#page=21)

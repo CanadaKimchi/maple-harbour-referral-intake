@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Referral status{% endblock %}
+{% block main %}
+<a class="back" href="{{ url_for('patient_home') }}">← My referrals</a>
+<header class="page-head"><div><p class="eyebrow">Referral {{ referral.reference }}</p><h1>Referral status</h1></div></header>
+<section class="card patient-status" aria-labelledby="status-title" data-status-url="{{ url_for('patient_status', reference=referral.reference) }}">
+  <div class="section-head"><h2 id="status-title">Current status</h2><span class="live-label"><span aria-hidden="true"></span>Live updates</span></div>
+  <div aria-live="polite" aria-atomic="true" data-status-content>
+    <p class="status-display"><span class="pill {{ referral.status }}" data-status-label>{{ referral.status_label }}</span></p>
+    <p class="status-context">What this means</p><p class="status-message" data-status-message>{{ referral.message }}</p>
+    <p class="hint updated">Last updated <time datetime="{{ referral.updated_at }}" data-updated>{{ referral.updated_at|datetime }}</time></p>
+  </div>
+  <p class="hint" data-live-error role="status" hidden></p>
+</section>
+{% endblock %}
