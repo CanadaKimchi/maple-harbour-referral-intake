@@ -2,28 +2,41 @@
 
 **Fabric Engineering & AI Internship · Provider-facing prototype**
 
-**Problem.** A specialist referral can stall when a required report is missing. Intake staff must identify the gap and contact the referring clinic, while the patient has limited visibility into the referral’s progress.
+### Problem
 
-**Solution.** Hospital staff review page-linked evidence, draft a request for missing information, and attach follow-up documents to the original referral. A patient can follow that same reference as it moves from **Received** to **Waiting for information** to **Ready for specialist review**. Staff actions control those transitions.
+A missing report can stall a specialist referral. Intake coordinators have to identify the gap and request the document, while patients can be left without a clear status or next step.
 
-**Technical approach.** `pypdf` reads the text from each uploaded page. Local checklist rules match required documents to page evidence and flag missing or unreadable items for staff. The cover sheet’s attachment list alone cannot satisfy a requirement. Flask and Jinja serve the two views, and SQLite stores the original and follow-up PDFs as binary data alongside referrals and activity. The server checks referral ownership before returning the patient’s status, next step, and update time. The synthetic checklist is based on [Queensway Carleton Hospital’s Heart Function Clinic](https://www.qch.on.ca/HeartFunctionClinic).
+### Solution
 
-**How I built with AI.** I used Codex to plan, generate fictional fixtures, implement the workflow, and test both views. I replaced the original two-item checklist with a published clinic’s requirements and specified that “ECG attached” on a cover sheet still requires an actual report page.
+Staff review page-linked evidence, request the missing item, and attach the follow-up to the same referral. Patients follow their own referral from **Received** through **Waiting for information** to **Ready for specialist review**.
 
-**Impact.** A clinic pilot could measure time from receipt to a staff-approved request, the share of incomplete packets marked complete, and calls asking about referral status.
+### Technical approach
 
-**Limitations and risks.** The app uses synthetic records, preset accounts, rule-based extraction, and simulated fax activity. Unreadable evidence goes to staff review. A live pilot would require verified identities, approved data handling, and validation on representative scans. Staff retain responsibility for clinical review.
+Flask and Jinja serve the staff and patient views. SQLite stores PDFs, referral ownership, and status history. `pypdf` reads text by page and local rules stand in for model-based extraction. Unreadable scans go to staff review, and fax delivery is simulated. The patient endpoint enforces referral ownership. [Source clinic checklist](https://www.qch.on.ca/HeartFunctionClinic)
 
-**Next steps.** With two more weeks I would test OCR and evidence extraction on varied synthetic packets, review exception handling with intake staff, and validate patient status wording before connecting a live system. [Production architecture](docs/architecture.md)
+### How you built with AI
 
-**Time spent.** About 2.5 hours by my estimate, including planning, coding, and improvements.
+I used Codex most for generating synthetic PDFs, implementing both views, and writing tests. I replaced its initial two-item checklist with a published clinic’s requirements and required page evidence even when the cover sheet says “ECG attached.”
 
-<details>
-<summary><strong>Run the demo and replay the missing ECG case</strong></summary>
+### Impact
 
-## Local setup
+In a pilot, I’d measure median time to a staff-approved information request, the rate of incomplete referrals marked complete, and patient calls asking for status.
 
-Clone the repository and run these commands from its root with Python 3.10 or newer. The app uses a local SQLite file at `instance/referrals.sqlite3` and starts with synthetic sample records. Setup requires no API keys.
+### Limitations and risks
+
+Unreadable scans or conflicting evidence can lead to a wrong checklist result. Staff verify the source before confirming. Real use requires validated extraction, verified accounts, audited decisions, and approved handling of patient data.
+
+### Next steps
+
+With two more weeks, I’d test OCR on varied synthetic faxes, add a clear path for unreadable or partially resolved referrals, and try the workflow with intake staff. [Production architecture](docs/architecture.md)
+
+### Time spent
+
+About 2.5 hours by my estimate, including planning, coding, and improvements.
+
+### Run locally
+
+From the repository root with Python 3.10 or newer, run the following. The demo seeds synthetic records and requires no API keys.
 
 ```sh
 python3 -m venv .venv
@@ -31,6 +44,13 @@ python3 -m venv .venv
 python -m pip install -r requirements.txt
 python app.py
 ```
+
+Open [Hospital intake](http://127.0.0.1:5050/) as `intake` / `maple-staff-demo` and [Patient access](http://localhost:5050/) as `avery` / `maple-avery-demo`.
+
+<details>
+<summary><strong>Detailed walkthrough, sample files, and tests</strong></summary>
+
+The local database is `instance/referrals.sqlite3`.
 
 | View | Local address | Username | Demo password |
 | --- | --- | --- | --- |
