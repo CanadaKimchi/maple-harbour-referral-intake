@@ -36,6 +36,17 @@ class ReferralWorkflowTests(unittest.TestCase):
     def post(self, client, path, **data):
         return client.post(path, data=dict(data, csrf=self.csrf(client)))
 
+    def test_demo_connections_stay_local(self):
+        client = self.app.test_client()
+        for host in ("http://localhost:5050", "http://127.0.0.1:5050"):
+            with self.subTest(host=host):
+                self.assertEqual(client.get("/", base_url=host).status_code, 200)
+
+        response = client.get("/", base_url="http://demo.example:5050")
+        self.assertEqual(response.status_code, 400)
+        response = client.get("/", environ_overrides={"REMOTE_ADDR": "192.0.2.1"})
+        self.assertEqual(response.status_code, 403)
+
     def test_access_and_status_projection(self):
         avery = self.client_for("avery")
         riley = self.client_for("riley")

@@ -1,5 +1,6 @@
 from io import BytesIO
 from pathlib import Path
+import re
 import unittest
 
 from pypdf import PdfWriter
@@ -56,7 +57,10 @@ class ReferralChecksTests(unittest.TestCase):
     def test_missing_lab_result_is_detected(self):
         packet = load("01-complete-referral.pdf")
         labs = packet["pages"][3]
-        labs["text"] = labs["text"].replace("Ferritin\n110", "Ferritin\nPending")
+        labs["text"], count = re.subn(
+            r"^Ferritin[ \t\n]+110\b", "Ferritin Pending", labs["text"], flags=re.MULTILINE,
+        )
+        self.assertEqual(count, 1)
         results = {row["key"]: row for row in evaluate([packet], AVERY)}
         self.assertEqual(results["bloodwork"]["state"], "missing")
         self.assertIn("ferritin", results["bloodwork"]["detail"])
