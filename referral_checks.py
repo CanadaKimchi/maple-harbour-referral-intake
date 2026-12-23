@@ -91,7 +91,11 @@ def _check_page(key: str, text: str) -> tuple[str, str]:
 
     if key == "medications":
         heading = "CURRENT MEDICATION LIST"
-        if not _field(text, heading) or not _field(text, "RECORDED SCHEDULE"):
+        schedule = _field(text, "RECORDED SCHEDULE") or re.search(
+            r"^MEDICATION[ \t]+STRENGTH[ \t]+RECORDED SCHEDULE[ \t]*\n[ \t]*\S",
+            text, re.IGNORECASE | re.MULTILINE,
+        )
+        if not _field(text, heading) or not schedule:
             return "", "Check the current medication list."
         return heading, ""
 
@@ -136,7 +140,10 @@ def evaluate(documents: list[dict], expected_chart_id: str) -> list[dict]:
                 dated_report = _valid_date(header) or dated_report
                 if key == "bloodwork":
                     for group, pattern in LAB_GROUPS.items():
-                        result = re.search(rf"^{pattern}[ \t]*\n[ \t]*\d[^\n]*", text, re.IGNORECASE | re.MULTILINE)
+                        result = re.search(
+                            rf"^{pattern}(?:[ \t]*\n[ \t]*|[ \t]+)\d[^\n]*", text,
+                            re.IGNORECASE | re.MULTILINE,
+                        )
                         if result:
                             labs_found.add(group)
                             present.append(_evidence(document["id"], page, result.group()))

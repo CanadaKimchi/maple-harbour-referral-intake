@@ -36,6 +36,8 @@ About 2.5 hours by my estimate, including planning, coding, and improvements.
 
 ### Run locally
 
+Run this demo on your own computer with synthetic records only. Keep the server off public hosting and shared tunnels. The demo accounts use shared passwords, and the local SQLite database retains uploaded PDFs.
+
 From the repository root with Python 3.10 or newer, run the following. The demo seeds synthetic records and requires no API keys.
 
 ```sh

@@ -11,6 +11,7 @@ from flask import (
     Flask, abort, flash, g, jsonify, redirect, render_template, request, send_file,
     session, url_for,
 )
+from werkzeug.exceptions import SecurityError
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -129,6 +130,7 @@ def create_app(test_config=None):
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("REFERRAL_SECRET_KEY") or secrets.token_hex(32),
         DATABASE=os.environ.get("REFERRAL_DATABASE") or str(ROOT / "instance" / "referrals.sqlite3"),
+        TRUSTED_HOSTS=["localhost", "127.0.0.1"],
         MAX_CONTENT_LENGTH=MAX_PDF_BYTES + 64 * 1024,
         SESSION_COOKIE_NAME="maple_referral_session",
         SESSION_COOKIE_HTTPONLY=True,
@@ -154,6 +156,9 @@ def create_app(test_config=None):
 
     @app.before_request
     def load_account():
+        # The documented demo logins are shared, so allow only local connections.
+        if request.remote_addr not in {"127.0.0.1", "::1", "::ffff:127.0.0.1"}:
+            return "Open this demo on the computer running it.", 403
         username = session.get("account")
         g.account = dict(ACCOUNTS[username], username=username) if username in ACCOUNTS else None
         if request.method == "POST":
@@ -375,6 +380,10 @@ def create_app(test_config=None):
             return jsonify(error="Sign in to check a referral."), 401
         require_role("patient")
         return jsonify(owned_referral(reference))
+
+    @app.errorhandler(SecurityError)
+    def untrusted_host(_error):
+        return "Use localhost or 127.0.0.1 to open this demo.", 400
 
     @app.errorhandler(400)
     @app.errorhandler(403)
